@@ -14,6 +14,9 @@ app.use(function(req, res, next) {
 // État du micro-service: compteur
 let cpt = 0;
 
+// État du micro-service: messages
+var allMsgs = ["Hello World", "foobar", "CentraleSupelec Forever"];
+
 app.get("/", function(req, res) {
   res.send("Hello")
 })
@@ -51,6 +54,52 @@ app.get('/cpt/inc', function(req, res) {
       // Invalide: ne pas modifier le compteur
       res.json({"code": -1});
     }
+  }
+});
+
+// Phase 3: Micro-service de gestion de messages
+// Route /msg/get/* - get un message par son numéro
+app.get('/msg/get/*', function(req, res) {
+  let numStr = req.url.substr(9); // 9 = longueur de "/msg/get/"
+  let num = parseInt(numStr);
+  
+  // Vérifier que c'est un entier valide
+  if (isNaN(num) || num < 0 || num >= allMsgs.length) {
+    res.json({"code": 0});
+  } else {
+    res.json({"code": 1, "msg": allMsgs[num]});
+  }
+});
+
+// Route /msg/nber - get le nombre de messages
+app.get('/msg/nber', function(req, res) {
+  res.json(allMsgs.length);
+});
+
+// Route /msg/getAll - get tous les messages
+app.get('/msg/getAll', function(req, res) {
+  res.json(allMsgs);
+});
+
+// Route /msg/post/* - poster un nouveau message
+app.get('/msg/post/*', function(req, res) {
+  let msg = req.url.substr(10); // 10 = longueur de "/msg/post/"
+  msg = unescape(msg); // Décoder les caractères échappés
+  allMsgs.push(msg);
+  res.json({"index": allMsgs.length - 1});
+});
+
+// Route /msg/del/* - effacer un message
+app.get('/msg/del/*', function(req, res) {
+  let numStr = req.url.substr(9); // 9 = longueur de "/msg/del/"
+  let num = parseInt(numStr);
+  
+  // Vérifier que c'est un entier valide
+  if (isNaN(num) || num < 0 || num >= allMsgs.length) {
+    res.json({"code": 0});
+  } else {
+    allMsgs.splice(num, 1);
+    res.json({"code": 1});
   }
 });
 
