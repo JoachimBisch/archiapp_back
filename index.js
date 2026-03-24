@@ -8,6 +8,9 @@ app.use(function(req, res, next) {
   next();
 });
 
+// Middleware pour parser le JSON
+app.use(express.json());
+
 // Ici faut faire faire quelque chose à notre app...
 // On va mettre les "routes"  == les requêtes HTTP acceptéés par notre application.
 
@@ -15,7 +18,11 @@ app.use(function(req, res, next) {
 let cpt = 0;
 
 // État du micro-service: messages
-var allMsgs = ["Hello World", "foobar", "CentraleSupelec Forever"];
+var allMsgs = [
+  { msg: "Hello World", pseudo: "Ada", date: "2026-03-06T08:00:00Z" },
+  { msg: "Blah Blah", pseudo: "Linus", date: "2026-03-06T08:15:00Z" },
+  { msg: "I love cats", pseudo: "Grace", date: "2026-03-06T08:30:00Z" }
+];
 
 app.get("/", function(req, res) {
   res.send("Hello")
@@ -67,7 +74,7 @@ app.get('/msg/get/*', function(req, res) {
   if (isNaN(num) || num < 0 || num >= allMsgs.length) {
     res.json({"code": 0});
   } else {
-    res.json({"code": 1, "msg": allMsgs[num]});
+    res.json({"code": 1, "message": allMsgs[num]});
   }
 });
 
@@ -82,11 +89,36 @@ app.get('/msg/getAll', function(req, res) {
 });
 
 // Route /msg/post/* - poster un nouveau message
+// Supports both GET (for backward compatibility) and POST (for new AJAX submissions)
 app.get('/msg/post/*', function(req, res) {
   let msg = req.url.substr(10); // 10 = longueur de "/msg/post/"
   msg = unescape(msg); // Décoder les caractères échappés
-  allMsgs.push(msg);
+  allMsgs.push({
+    msg: msg,
+    pseudo: "Anonyme",
+    date: new Date().toISOString()
+  });
   res.json({"index": allMsgs.length - 1});
+});
+
+// Support POST requests with JSON body
+app.post('/msg/post', function(req, res) {
+  const { msg, pseudo } = req.body;
+  
+  // Validation basique
+  if (!msg || typeof msg !== 'string' || msg.trim() === '') {
+    return res.status(400).json({"code": -1, "error": "Message text is required"});
+  }
+  
+  const pseudoValue = (pseudo && typeof pseudo === 'string' && pseudo.trim() !== '') ? pseudo.trim() : "Anonyme";
+  
+  allMsgs.push({
+    msg: msg.trim(),
+    pseudo: pseudoValue,
+    date: new Date().toISOString()
+  });
+  
+  res.json({"code": 1, "index": allMsgs.length - 1, "message": allMsgs[allMsgs.length - 1]});
 });
 
 // Route /msg/del/* - effacer un message
@@ -103,6 +135,8 @@ app.get('/msg/del/*', function(req, res) {
   }
 });
 
-app.listen(8080); //commence à accepter les requêtes
-console.log("App listening on port 8080...");
+const port = process.env.PORT || 8080;
+app.listen(port, () => {
+  console.log("App listening on port " + port + "...");
+});
 
