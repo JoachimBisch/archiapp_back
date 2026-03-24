@@ -28,6 +28,11 @@ app.get("/", function(req, res) {
   res.send("Hello")
 })
 
+// Health check endpoint
+app.get("/health", function(req, res) {
+  res.json({ status: "ok", timestamp: new Date().toISOString() });
+})
+
 // Phase 1: Route /test/* - extraction de chemin
 app.get('/test/*', function(req, res) {
   // req.url contient quelque chose comme "/test/blihblah"
